@@ -11,8 +11,7 @@ from matplotlib.figure import Figure
 from matplotlib.ticker import MaxNLocator
 from scipy.stats import linregress
 
-#NCSS = "https://tds-proxy.nkn.uidaho.edu/thredds/ncss/grid"
-NCSS = "http://thredds.northwestknowledge.net:8080/thredds/ncss/gr
+NCSS = "https://thredds.northwestknowledge.net/thredds/ncss/grid"
 HISTORICAL = "agg_terraclimate_ppt_1950_CurrentYear_GLOBE.nc"
 PAST = "Historical precipitation"
 
@@ -75,7 +74,7 @@ def fetch_point(path, latitude, longitude, start, end):
         detail = f"HTTP {status}" if status else "connection failed or timed out"
     except ValueError as error:
         detail = str(error)
-    raise TerraClimateError(f"TerraClimate data for {start}–{end} could not be read ({path}): {detail}.")
+    raise TerraClimateError(f"TerraClimate data for {start}–{end} could not be read ({NCSS}/{path}): {detail}.")
 
 
 def parse_point(csv, start, end):
