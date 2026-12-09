@@ -11,7 +11,8 @@ from matplotlib.figure import Figure
 from matplotlib.ticker import MaxNLocator
 from scipy.stats import linregress
 
-NCSS = "https://tds-proxy.nkn.uidaho.edu/thredds/ncss/grid"
+#NCSS = "https://tds-proxy.nkn.uidaho.edu/thredds/ncss/grid"
+NCSS = "http://thredds.northwestknowledge.net:8080/thredds/ncss/gr
 HISTORICAL = "agg_terraclimate_ppt_1950_CurrentYear_GLOBE.nc"
 PAST = "Historical precipitation"
 
