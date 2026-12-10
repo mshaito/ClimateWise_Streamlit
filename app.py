@@ -31,20 +31,87 @@ with st.sidebar:
     scenario_years = st.slider("Scenario comparison years", 1950, 2025, (2015, 2020))
     st.caption("Scenario years use the historical calendar as the comparison baseline.")
 
-st.subheader("Select a location")
-st.write("Click a land location on the map or enter its coordinates.")
-location_map = folium.Map(location=[20, 0], zoom_start=2, max_bounds=True, control_scale=True)
-folium.LatLngPopup().add_to(location_map)
-event = st_folium(location_map, key="location_map", height=390, width=None,
-                  returned_objects=["last_clicked"])
-click = (event or {}).get("last_clicked")
-if click:
-    point = (round(click["lat"], 5), round(((click["lng"] + 180) % 360) - 180, 5))
-    if point != st.session_state.get("last_map_point"):
-        st.session_state.update(last_map_point=point, latitude=point[0], longitude=point[1])
 
+def select_map_point():
+    click = st.session_state.get("location_map", {}).get("last_clicked")
+    if click:
+        st.session_state.latitude = round(click["lat"], 5)
+        st.session_state.longitude = round((click["lng"] + 180) % 360 - 180, 5)
+
+
+st.subheader("Select a location")
+st.write("Click a land location on the map, enter coordinates, or use your current location.")
 st.session_state.setdefault("latitude", 32.9126)
 st.session_state.setdefault("longitude", -96.6389)
+
+locate = st.components.v2.component(
+    "climatewise_location",
+    html='<button type="button">Use my location</button> <span role="status"></span>',
+    css="""
+        button {
+            padding: 0.4rem 0.75rem;
+            border-radius: 0.5rem;
+            background: var(--st-background-color);
+            color: var(--st-text-color);
+            border: 1px solid var(--st-border-color);
+            cursor: pointer;
+        }
+    """,
+    js="""
+        export default function ({ parentElement, data, setTriggerValue }) {
+            const button = parentElement.querySelector("button");
+            const status = parentElement.querySelector("[role=status]");
+            function locate() {
+                if (!navigator.geolocation) {
+                    status.textContent = "Location is unavailable. Select a point on the map.";
+                    return;
+                }
+                button.disabled = true;
+                status.textContent = "Finding your location…";
+                navigator.geolocation.getCurrentPosition(
+                    ({ coords }) => {
+                        button.disabled = false;
+                        status.textContent = "";
+                        setTriggerValue("position", [coords.latitude, coords.longitude]);
+                    },
+                    () => {
+                        button.disabled = false;
+                        status.textContent = "Location unavailable or permission denied. Select a point on the map.";
+                    },
+                    { timeout: 8000, maximumAge: 60000 }
+                );
+            }
+            button.onclick = locate;
+            if (data.tryAutomatically && navigator.permissions) {
+                navigator.permissions.query({ name: "geolocation" }).then(({ state }) => {
+                    if (state === "granted" && button.isConnected && !button.disabled) locate();
+                }).catch(() => {});
+            }
+        }
+    """,
+)
+location = locate(
+    key="browser_location", data={"tryAutomatically": not st.session_state.get("location_initialized")},
+    on_position_change=lambda: None,
+)
+st.session_state.location_initialized = True
+if location.position is not None:
+    st.session_state.latitude, st.session_state.longitude = (
+        round(value, 5) for value in location.position
+    )
+
+selected = (st.session_state.latitude, st.session_state.longitude)
+location_map = folium.Map(location=[32.9126, -96.6389], zoom_start=4,
+                          max_bounds=True, control_scale=True)
+marker_layer = folium.FeatureGroup()
+folium.Marker(selected, tooltip=f"Selected point ({selected[0]:.5f}, {selected[1]:.5f})").add_to(marker_layer)
+st_folium(
+    location_map, key="location_map", height=390, width=None,
+    center=selected,
+    feature_group_to_add=marker_layer, returned_objects=["last_clicked"],
+    on_change=select_map_point,
+)
+
 left, right = st.columns(2)
 latitude = left.number_input("Latitude", -90.0, 90.0, format="%.5f", key="latitude")
 longitude = right.number_input("Longitude", -180.0, 180.0, format="%.5f", key="longitude")
