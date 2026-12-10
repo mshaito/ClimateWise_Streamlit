@@ -1,4 +1,5 @@
 """Streamlit entry point for ClimateWise."""
+from collections import Counter
 from unicodedata import combining, normalize
 
 import folium
@@ -15,6 +16,7 @@ MAP_LATITUDE_LIMIT = 85.0511287798
 st.set_page_config(page_title="ClimateWise", page_icon="🌦️", layout="wide")
 
 st.title("ClimateWise")
+st.markdown("Developed by **Mohammad Shaito, PhD**")
 st.markdown(
     "Explore monthly and annual precipitation at a land location using "
     "TerraClimate historical data and warming scenarios."
@@ -152,12 +154,19 @@ if query and len(query) < 2:
 elif query:
     matches = [place for place in place_index() if place[0].startswith(query)]
     matches.sort(key=lambda place: (place[0] != query, place[3] != 5))
-    matches = matches[:20]
+    exact_count = sum(place[0] == query for place in matches)
+    matches = list(dict.fromkeys(matches[:max(20, exact_count)]))
     if matches:
+        label_counts = Counter(place[1] for place in matches)
+        labels = []
+        for _, label, (latitude, longitude), _ in matches:
+            if label_counts[label] > 1:
+                label = f"{label} ({latitude:.5f}, {longitude:.5f})"
+            labels.append(label)
         result_key = f"place_search_result:{query}"
         st.selectbox(
             "Choose a matching place", range(len(matches)), index=None,
-            format_func=lambda index: matches[index][1], key=result_key,
+            format_func=labels.__getitem__, key=result_key,
             on_change=select_search_result, args=(result_key, matches),
         )
     else:
