@@ -26,6 +26,39 @@ st.caption(
     "Hydroinformatics Innovation (H2I) Lab, University of Texas at Arlington."
 )
 
+st.html("""
+    <style>
+        .climatewise-mobile-sidebar-hint { display: none; }
+        @media (max-width: 768px) and (hover: none) and (pointer: coarse) {
+            .climatewise-mobile-sidebar-hint {
+                display: block;
+                margin: 0;
+                padding: 0.5rem 0.75rem;
+                border: 1px solid currentColor;
+                border-radius: 0.5rem;
+            }
+        }
+    </style>
+    <p class="climatewise-mobile-sidebar-hint">
+        Tap the double arrow (<strong>»</strong>) in the upper-left corner to open
+        <strong>Analysis settings</strong>.
+    </p>
+""")
+
+with st.expander("About ClimateWise"):
+    st.markdown(
+        "ClimateWise helps you explore historical precipitation and compare it with a "
+        "warming scenario at a selected land location. The analysis uses one "
+        "[TerraClimate](https://www.climatologylab.org/terraclimate.html) grid cell. "
+        "Searching by country takes you to a starting point that you can move on the map."
+    )
+    st.markdown(
+        "Choose your location and adjust **Analysis settings**, then select **Run analysis**. "
+        "You can view monthly and annual charts and summary statistics, and download the "
+        "plots and data. Scenario comparison years align the scenario with the same "
+        "historical calendar months and years."
+    )
+
 
 @st.cache_data(ttl=86400, max_entries=1024, show_spinner=False)
 def cached_point(path, latitude, longitude, start, end):
@@ -34,10 +67,19 @@ def cached_point(path, latitude, longitude, start, end):
 
 with st.sidebar:
     st.header("Analysis settings")
-    historical_years = st.slider("Historical years", 1950, 2025, (1991, 2020))
-    warming = st.radio("Warming scenario", (2, 3), horizontal=True, format_func=lambda n: f"+{n} °C")
-    scenario_years = st.slider("Scenario comparison years", 1950, 2025, (2015, 2020))
-    st.caption("Scenario years use the historical calendar as the comparison baseline.")
+    historical_years = st.slider(
+        "Historical years", 1950, 2025, (1991, 2020),
+        help="Choose the years shown in the historical precipitation charts and trend lines.",
+    )
+    warming = st.radio(
+        "Warming scenario", (2, 3), horizontal=True, format_func=lambda n: f"+{n} °C",
+        help="Choose the warming level used to compare scenario precipitation with historical precipitation.",
+    )
+    scenario_years = st.slider(
+        "Scenario comparison years", 1950, 2025, (2015, 2020),
+        help="Choose the historical calendar years used to align both series in the comparison charts.",
+    )
+    st.caption("Scenario comparison years are historical reference years.")
 
 
 def select_map_point():
