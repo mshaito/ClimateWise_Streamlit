@@ -16,7 +16,7 @@ MAP_LATITUDE_LIMIT = 85.0511287798
 st.set_page_config(page_title="ClimateWise", page_icon="🌦️", layout="wide")
 
 st.title("ClimateWise")
-st.markdown("Developed by **Mohammad Shaito, PhD**")
+st.markdown("Developed by **[Mohammad Shaito, PhD](https://sites.google.com/view/mohammad-shaito/)**")
 st.markdown(
     "Explore monthly and annual precipitation at a land location using "
     "TerraClimate historical data and warming scenarios."
@@ -88,7 +88,10 @@ def select_search_result(key, matches):
 
 
 st.subheader("Select a location")
-st.write("Click a land location on the map, enter coordinates, or use your current location.")
+st.write(
+    "Search for a city or country by its English name, click a point on land, "
+    "enter coordinates, or use your current location."
+)
 st.session_state.setdefault("latitude", 32.9126)
 st.session_state.setdefault("longitude", -96.6389)
 
@@ -149,7 +152,6 @@ if location.position is not None:
     )
 
 query = search_key(st.text_input("Find a city or country", placeholder="Houston or Lebanon"))
-st.caption("Search using the English name of a city or country.")
 if any(character.isalpha() and not character_name(character, "").startswith("LATIN ") for character in query):
     st.info("Please enter the place name in English, for example Lebanon or Beirut. You can also click the map or enter coordinates.")
 elif query and len(query) < 2:
