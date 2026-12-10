@@ -6,6 +6,9 @@ from streamlit_folium import st_folium
 
 from climate import TerraClimateError, build_results, export_zip, fetch_historical, fetch_point, make_charts, scenario_path
 
+# Latitude limit for the OpenStreetMap Web Mercator tiles.
+MAP_LATITUDE_LIMIT = 85.0511287798
+
 st.set_page_config(page_title="ClimateWise", page_icon="🌦️", layout="wide")
 
 st.title("ClimateWise")
@@ -101,23 +104,32 @@ if location.position is not None:
     )
 
 selected = (st.session_state.latitude, st.session_state.longitude)
+can_show_marker = abs(selected[0]) <= MAP_LATITUDE_LIMIT
 location_map = folium.Map(location=[32.9126, -96.6389], zoom_start=4,
                           max_bounds=True, control_scale=True)
 marker_layer = folium.FeatureGroup()
-folium.Marker(selected, tooltip=f"Selected point ({selected[0]:.5f}, {selected[1]:.5f})").add_to(marker_layer)
+if can_show_marker:
+    folium.Marker(selected, tooltip=f"Selected point ({selected[0]:.5f}, {selected[1]:.5f})").add_to(marker_layer)
 st_folium(
     location_map, key="location_map", height=390, width=None,
-    center=selected,
+    center=selected if can_show_marker else None,
     feature_group_to_add=marker_layer, returned_objects=["last_clicked"],
     on_change=select_map_point,
 )
 
 left, right = st.columns(2)
-latitude = left.number_input("Latitude", -90.0, 90.0, format="%.5f", key="latitude")
-longitude = right.number_input("Longitude", -180.0, 180.0, format="%.5f", key="longitude")
+latitude = left.number_input("Latitude (°)", -90.0, 90.0, format="%.5f", key="latitude")
+longitude = right.number_input("Longitude (°)", -180.0, 180.0, format="%.5f", key="longitude")
+st.caption("Enter latitude from −90 to 90 and longitude from −180 to 180. Use negative values for south and west.")
 settings = (latitude, longitude, historical_years, scenario_years, warming)
 
-if st.button("Run analysis", type="primary"):
+at_north_pole = latitude == 90.0
+if at_north_pole:
+    st.warning("Latitude 90° N is the North Pole, over the Arctic Ocean. Please select a point on land.")
+elif not can_show_marker:
+    st.caption("The selected latitude is outside the map display. Analysis is available where TerraClimate has data.")
+
+if st.button("Run analysis", type="primary", disabled=at_north_pole):
     progress = st.progress(0.0, text="Retrieving historical precipitation…")
     start, end = scenario_years
     first = min(historical_years[0], start)
@@ -133,7 +145,7 @@ if st.button("Run analysis", type="primary"):
             cached_point, latitude, longitude, first, last, show_historical_fallback
         )
         if historical.isna().all():
-            raise ValueError("No historical precipitation is available at this grid cell. Try a nearby land location.")
+            raise ValueError("No TerraClimate precipitation data is available at this location. Please select another point on land.")
         scenario_parts = []
         years = range(start, end + 1)
         for index, year in enumerate(years, start=1):
