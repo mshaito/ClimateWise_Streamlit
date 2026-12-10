@@ -1,6 +1,6 @@
 """Streamlit entry point for ClimateWise."""
 from collections import Counter
-from unicodedata import combining, normalize
+from unicodedata import combining, name as character_name, normalize
 
 import folium
 import pandas as pd
@@ -148,8 +148,11 @@ if location.position is not None:
         round(value, 5) for value in location.position
     )
 
-query = search_key(st.text_input("Find a city or country", placeholder="Houston or United States"))
-if query and len(query) < 2:
+query = search_key(st.text_input("Find a city or country", placeholder="Houston or Lebanon"))
+st.caption("Search using the English name of a city or country.")
+if any(character.isalpha() and not character_name(character, "").startswith("LATIN ") for character in query):
+    st.info("Please enter the place name in English, for example Lebanon or Beirut. You can also click the map or enter coordinates.")
+elif query and len(query) < 2:
     st.caption("Enter at least two characters to search.")
 elif query:
     matches = [place for place in place_index() if place[0].startswith(query)]
@@ -170,7 +173,7 @@ elif query:
             on_change=select_search_result, args=(result_key, matches),
         )
     else:
-        st.info("No city or country matched your search. Try another name, click the map, or enter coordinates.")
+        st.info("No city or country matched your search. Check the English spelling, click the map, or enter coordinates.")
 
 selected = (st.session_state.latitude, st.session_state.longitude)
 can_show_marker = abs(selected[0]) <= MAP_LATITUDE_LIMIT
