@@ -1,7 +1,10 @@
 """Streamlit entry point for ClimateWise."""
+from unicodedata import combining, normalize
+
 import folium
 import pandas as pd
 import streamlit as st
+from geonamescache import GeonamesCache
 from streamlit_folium import st_folium
 
 from climate import TerraClimateError, build_results, export_zip, fetch_historical, fetch_point, make_charts, scenario_path
@@ -40,6 +43,46 @@ def select_map_point():
     if click:
         st.session_state.latitude = round(click["lat"], 5)
         st.session_state.longitude = round((click["lng"] + 180) % 360 - 180, 5)
+
+
+def search_key(name):
+    decomposed = normalize("NFKD", name.casefold())
+    return "".join(character for character in decomposed if not combining(character)).strip()
+
+
+@st.cache_resource(show_spinner="Loading place names…")
+def place_index():
+    geonames = GeonamesCache(min_city_population=500)
+    countries = geonames.get_countries()
+    states = geonames.get_us_states()
+    country_points = {}
+    places = []
+    for city in sorted(geonames.get_cities().values(), key=lambda item: item["population"], reverse=True):
+        code = city["countrycode"]
+        country = countries.get(code)
+        if country is None:
+            continue
+        name = search_key(city["name"])
+        coordinates = (city["latitude"], city["longitude"])
+        is_capital = search_key(country["capital"]) == name
+        if code not in country_points or (is_capital and not country_points[code][0]):
+            country_points[code] = (is_capital, city["name"], coordinates)
+        region = states.get(city["admin1code"], {}).get("name", "") if code == "US" else ""
+        label = ", ".join(part for part in (city["name"], region, country["name"]) if part)
+        places.append((name, label, coordinates, 10))
+    for code, (_, city_name, coordinates) in country_points.items():
+        name = countries[code]["name"]
+        places.append((search_key(name), f"{name} (country, near {city_name})", coordinates, 5))
+    return tuple(places)
+
+
+def select_search_result(key, matches):
+    index = st.session_state[key]
+    if index is not None:
+        _, _, (latitude, longitude), zoom = matches[index]
+        st.session_state.latitude = round(latitude, 5)
+        st.session_state.longitude = round(longitude, 5)
+        st.session_state.place_search_zoom = zoom
 
 
 st.subheader("Select a location")
@@ -103,6 +146,23 @@ if location.position is not None:
         round(value, 5) for value in location.position
     )
 
+query = search_key(st.text_input("Find a city or country", placeholder="Houston or United States"))
+if query and len(query) < 2:
+    st.caption("Enter at least two characters to search.")
+elif query:
+    matches = [place for place in place_index() if place[0].startswith(query)]
+    matches.sort(key=lambda place: (place[0] != query, place[3] != 5))
+    matches = matches[:20]
+    if matches:
+        result_key = f"place_search_result:{query}"
+        st.selectbox(
+            "Choose a matching place", range(len(matches)), index=None,
+            format_func=lambda index: matches[index][1], key=result_key,
+            on_change=select_search_result, args=(result_key, matches),
+        )
+    else:
+        st.info("No city or country matched your search. Try another name, click the map, or enter coordinates.")
+
 selected = (st.session_state.latitude, st.session_state.longitude)
 can_show_marker = abs(selected[0]) <= MAP_LATITUDE_LIMIT
 location_map = folium.Map(location=[32.9126, -96.6389], zoom_start=4,
@@ -113,6 +173,7 @@ if can_show_marker:
 st_folium(
     location_map, key="location_map", height=390, width=None,
     center=selected if can_show_marker else None,
+    zoom=st.session_state.pop("place_search_zoom", None),
     feature_group_to_add=marker_layer, returned_objects=["last_clicked"],
     on_change=select_map_point,
 )
@@ -202,3 +263,4 @@ st.markdown(
     "[Abatzoglou et al. (2018)](https://doi.org/10.1038/sdata.2017.191) · "
     "[Qin et al. (2020)](https://doi.org/10.1038/s41558-020-0746-8)"
 )
+st.caption("City and country search uses [GeoNames](https://www.geonames.org/).")
