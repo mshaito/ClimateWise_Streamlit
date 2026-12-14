@@ -223,9 +223,24 @@ selected = (st.session_state.latitude, st.session_state.longitude)
 can_show_marker = abs(selected[0]) <= MAP_LATITUDE_LIMIT
 location_map = folium.Map(location=[32.9126, -96.6389], zoom_start=4,
                           max_bounds=True, control_scale=True)
+
 marker_layer = folium.FeatureGroup()
 if can_show_marker:
-    folium.Marker(selected, tooltip=f"Selected point ({selected[0]:.5f}, {selected[1]:.5f})").add_to(marker_layer)
+    folium.CircleMarker(
+        location=selected,
+        radius=7,
+        color="#FFFFFF",
+        weight=2,
+        fill=True,
+        fill_color="#1565C0",
+        fill_opacity=1.0,
+        tooltip=f"Selected point ({selected[0]:.5f}, {selected[1]:.5f})"
+    ).add_to(marker_layer)
+
+
+#marker_layer = folium.FeatureGroup()
+#if can_show_marker:
+ #   folium.Marker(selected, tooltip=f"Selected point ({selected[0]:.5f}, {selected[1]:.5f})").add_to(marker_layer)
 st_folium(
     location_map, key="location_map", height=390, width=None,
     center=selected if can_show_marker else None,
