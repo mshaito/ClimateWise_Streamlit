@@ -1,9 +1,31 @@
+# ClimateWise Python dependencies
+# Install with: python -m pip install -r requirements.txt
+# >= includes the minimum version; < excludes the stated upper version.
+# These are compatibility ranges, not an exact reproducibility lockfile.
+
+# Web application framework and interactive controls.
 streamlit>=1.52,<2
+
+# Connects Folium maps to Streamlit and returns map clicks.
 streamlit-folium>=0.25,<1
+
+# Builds interactive Leaflet maps and the selected-point marker.
 folium>=0.19,<1
+
+# Manages precipitation tables, calendar indexes and summaries.
 pandas>=2.1,<4
+
+# Provides numerical arrays and finite-value checks.
 numpy>=1.26,<3
+
+# Fits historical linear regression trend lines.
 scipy>=1.11,<2
+
+# Creates precipitation charts and the multipage PDF.
 matplotlib>=3.8,<4
+
+# Retrieves TerraClimate data through HTTPS requests.
 requests>=2.31,<3
+
+# Provides local city and country names and coordinates.
 geonamescache>=3,<4
